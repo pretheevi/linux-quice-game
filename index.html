@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINUX.QUIZ — Terminal Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff88;
+    --green-dim: #00cc66;
+    --green-glow: rgba(0,255,136,0.3);
+    --green-faint: rgba(0,255,136,0.08);
+    --amber: #ffaa00;
+    --red: #ff4444;
+    --bg: #080c0a;
+    --bg2: #0d1510;
+    --border: rgba(0,255,136,0.2);
+    --text: #b8ffda;
+    --text-dim: rgba(184,255,218,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* CRT scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Screen vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  /* Grid bg */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 720px;
+    padding: 20px;
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── HEADER ─── */
+  .sys-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 24px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .sys-logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green-glow), 0 0 40px var(--green-glow);
+    letter-spacing: 3px;
+  }
+
+  .sys-logo span { color: var(--text-dim); }
+
+  /* ─── START SCREEN ─── */
+  .start-art {
+    text-align: center;
+    margin: 10px 0 32px;
+  }
+
+  .start-art pre {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--green-dim);
+    text-shadow: 0 0 10px var(--green-glow);
+    display: inline-block;
+  }
+
+  .start-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 30px var(--green-glow);
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+  }
+
+  .start-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+    letter-spacing: 1px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .info-card {
+    border: 1px solid var(--border);
+    background: var(--green-faint);
+    border-radius: 4px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .info-card .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 15px var(--green-glow);
+  }
+
+  .info-card .lbl {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+    text-shadow: 0 0 10px var(--green-glow);
+    box-shadow: 0 0 20px rgba(0,255,136,0.1), inset 0 0 20px rgba(0,255,136,0.05);
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--green);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary:hover { color: var(--bg); text-shadow: none; }
+
+  /* ─── QUIZ SCREEN ─── */
+  .progress-bar-wrap {
+    margin-bottom: 20px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: rgba(0,255,136,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green-glow);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .score-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    background: var(--green-faint);
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .score-item { text-align: center; }
+  .score-item .sv {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green-glow);
+  }
+  .score-item .sl { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+
+  .divider { width: 1px; height: 30px; background: var(--border); }
+
+  .q-box {
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    border-radius: 6px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .q-box::before {
+    content: '> QUERY_' attr(data-num);
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-size: 10px;
+    color: var(--green-dim);
+    letter-spacing: 2px;
+  }
+
+  .q-text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .q-points {
+    font-size: 11px;
+    color: var(--amber);
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+  .opt-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--green-dim);
+    background: var(--green-faint);
+    color: var(--green);
+  }
+
+  .opt-btn .opt-key {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--green-dim);
+    min-width: 18px;
+    transition: color 0.15s;
+  }
+
+  .opt-btn:hover:not(:disabled) .opt-key { color: var(--green); }
+
+  .opt-btn.correct {
+    border-color: var(--green);
+    background: rgba(0,255,136,0.12);
+    color: var(--green);
+    box-shadow: 0 0 15px rgba(0,255,136,0.2);
+  }
+
+  .opt-btn.correct .opt-key { color: var(--green); }
+
+  .opt-btn.wrong {
+    border-color: var(--red);
+    background: rgba(255,68,68,0.1);
+    color: var(--red);
+  }
+
+  .opt-btn.wrong .opt-key { color: var(--red); }
+
+  .opt-btn:disabled { cursor: default; }
+
+  .opt-indicator {
+    margin-left: auto;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .opt-btn.correct .opt-indicator,
+  .opt-btn.wrong .opt-indicator { opacity: 1; }
+
+  /* Feedback */
+  .feedback {
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback.show { display: block; }
+
+  .feedback.correct-fb {
+    border: 1px solid rgba(0,255,136,0.3);
+    background: rgba(0,255,136,0.08);
+    color: var(--green);
+  }
+
+  .feedback.wrong-fb {
+    border: 1px solid rgba(255,68,68,0.3);
+    background: rgba(255,68,68,0.08);
+    color: #ff8888;
+  }
+
+  .xp-flash {
+    position: fixed;
+    top: 50%;
+    right: 30px;
+    transform: translateY(-50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 200;
+    opacity: 0;
+    transition: none;
+  }
+
+  .xp-flash.anim {
+    animation: xpPop 1s ease forwards;
+  }
+
+  @keyframes xpPop {
+    0% { opacity: 0; transform: translateY(-40%) scale(0.5); }
+    30% { opacity: 1; transform: translateY(-60%) scale(1.2); }
+    70% { opacity: 1; transform: translateY(-80%) scale(1); }
+    100% { opacity: 0; transform: translateY(-100%) scale(0.8); }
+  }
+
+  .next-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--green-faint);
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    display: none;
+  }
+
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: rgba(0,255,136,0.15); }
+
+  /* Timer ring */
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .timer-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+    min-width: 28px;
+    text-align: right;
+    transition: color 0.3s;
+  }
+
+  .timer-val.warn { color: var(--amber); text-shadow: 0 0 10px rgba(255,170,0,0.5); }
+  .timer-val.danger { color: var(--red); text-shadow: 0 0 10px rgba(255,68,68,0.5); }
+
+  /* ─── RESULTS SCREEN ─── */
+  .result-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .result-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .result-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 40px var(--green-glow), 0 0 80px var(--green-glow);
+    line-height: 1;
+  }
+
+  .result-max { font-size: 20px; color: var(--text-dim); }
+
+  .result-grade {
+    font-size: 13px;
+    letter-spacing: 3px;
+    margin-top: 8px;
+    color: var(--amber);
+  }
+
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    border: 1px solid var(--border);
+    background: var(--green-faint);
+    padding: 14px 10px;
+    text-align: center;
+    border-radius: 4px;
+  }
+
+  .stat-card .sv {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green-glow);
+  }
+
+  .stat-card .sl {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .review-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  .review-list { margin-bottom: 20px; max-height: 240px; overflow-y: auto; }
+
+  .review-list::-webkit-scrollbar { width: 4px; }
+  .review-list::-webkit-scrollbar-track { background: transparent; }
+  .review-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .review-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,255,136,0.05);
+    font-size: 12px;
+  }
+
+  .review-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .review-dot.c { background: var(--green); box-shadow: 0 0 6px var(--green-glow); }
+  .review-dot.w { background: var(--red); }
+  .review-dot.t { background: var(--amber); }
+
+  .review-q { flex: 1; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .review-pts { color: var(--green); font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; }
+
+  .btn-restart {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    text-shadow: 0 0 10px var(--green-glow);
+  }
+
+  .btn-restart:hover {
+    background: var(--green);
+    color: var(--bg);
+    text-shadow: none;
+  }
+
+  /* Glitch animation */
+  @keyframes glitch {
+    0%, 100% { clip-path: none; transform: none; }
+    20% { clip-path: polygon(0 20%, 100% 20%, 100% 30%, 0 30%); transform: translateX(-4px); }
+    40% { clip-path: polygon(0 60%, 100% 60%, 100% 70%, 0 70%); transform: translateX(4px); }
+    60% { clip-path: polygon(0 40%, 100% 40%, 100% 50%, 0 50%); transform: translateX(-2px); }
+  }
+
+  .glitch { animation: glitch 0.4s ease; }
+
+  /* Flicker */
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.7; }
+    94% { opacity: 1; }
+    96% { opacity: 0.8; }
+    97% { opacity: 1; }
+  }
+
+  .sys-logo { animation: flicker 6s infinite; }
+
+  /* Cursor blink */
+  .cursor::after {
+    content: '█';
+    animation: blink 1s step-end infinite;
+    color: var(--green);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<div class="xp-flash" id="xpFlash"></div>
+
+<div class="container">
+
+  <!-- START SCREEN -->
+  <div class="screen active" id="startScreen">
+    <div class="sys-header">
+      <span class="sys-logo">LINUX<span>.</span>QUIZ</span>
+      <span>SYS_VER 1.0.0 // READY</span>
+    </div>
+
+    <div class="start-art">
+      <pre>
+ ██╗     ██╗███╗   ██╗██╗   ██╗██╗  ██╗
+ ██║     ██║████╗  ██║██║   ██║╚██╗██╔╝
+ ██║     ██║██╔██╗ ██║██║   ██║ ╚███╔╝ 
+ ██║     ██║██║╚██╗██║██║   ██║ ██╔██╗ 
+ ███████╗██║██║ ╚████║╚██████╔╝██╔╝ ██╗
+ ╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝</pre>
+    </div>
+
+    <p class="start-sub">// TERMINAL CHALLENGE — TEST YOUR COMMAND LINE KNOWLEDGE</p>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="val">15</div>
+        <div class="lbl">QUESTIONS</div>
+      </div>
+      <div class="info-card">
+        <div class="val">150</div>
+        <div class="lbl">MAX XP</div>
+      </div>
+      <div class="info-card">
+        <div class="val">20s</div>
+        <div class="lbl">PER QUERY</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startQuiz()">[ INITIALIZE SESSION ]</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen" id="quizScreen">
+    <div class="sys-header">
+      <span class="sys-logo">LINUX<span>.</span>QUIZ</span>
+      <div class="timer-wrap">
+        <span>TIME:</span>
+        <span class="timer-val" id="timerVal">20</span>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-meta">
+        <span id="progressLabel">QUERY 1 / 15</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="score-bar">
+      <div class="score-item">
+        <div class="sv" id="scoreVal">0</div>
+        <div class="sl">XP EARNED</div>
+      </div>
+      <div class="divider"></div>
+      <div class="score-item">
+        <div class="sv" id="correctVal">0</div>
+        <div class="sl">CORRECT</div>
+      </div>
+      <div class="divider"></div>
+      <div class="score-item">
+        <div class="sv" id="wrongVal">0</div>
+        <div class="sl">WRONG</div>
+      </div>
+      <div class="divider"></div>
+      <div class="score-item">
+        <div class="sv" id="streakVal">0</div>
+        <div class="sl">STREAK</div>
+      </div>
+    </div>
+
+    <div class="q-box" id="qBox" data-num="01">
+      <p class="q-text" id="qText"></p>
+      <p class="q-points" id="qPoints"></p>
+    </div>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">[ NEXT QUERY → ]</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="resultScreen">
+    <div class="sys-header">
+      <span class="sys-logo">LINUX<span>.</span>QUIZ</span>
+      <span>SESSION_COMPLETE</span>
+    </div>
+
+    <div class="result-header">
+      <div class="result-title">// FINAL SCORE</div>
+      <div class="result-score" id="finalScore">0 <span class="result-max">/ 150</span></div>
+      <div class="result-grade" id="finalGrade"></div>
+    </div>
+
+    <div class="result-stats">
+      <div class="stat-card">
+        <div class="sv" id="r-correct">0</div>
+        <div class="sl">CORRECT</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="r-wrong">0</div>
+        <div class="sl">WRONG</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="r-accuracy">0%</div>
+        <div class="sl">ACCURACY</div>
+      </div>
+    </div>
+
+    <div class="review-title">// QUESTION REVIEW LOG</div>
+    <div class="review-list" id="reviewList"></div>
+
+    <button class="btn-restart" onclick="restartQuiz()">[ RESTART SESSION ]</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  { q: "Which command lists all files and directories in the current working directory?", opts: ["ls","cd","whoami","history"], ans: 0, pts: 10 },
+  { q: "Which shell is the most widely used in Linux distributions?", opts: ["Bash","Korn Shell","C Shell","Bourne Shell"], ans: 0, pts: 10 },
+  { q: "What is meant by 'command' in a Command Line Interface?", opts: ["A text instruction to a computer program","A visual representation of files","A shortcut key for a task","A graphical menu option"], ans: 0, pts: 10 },
+  { q: "Which command option provides details about available options for ls?", opts: ["ls --help","ls -help","history","ls"], ans: 0, pts: 10 },
+  { q: "Which command displays the list of previously executed commands in the shell?", opts: ["alias","ls","history","ls --help"], ans: 2, pts: 10 },
+  { q: "Which command clears custom aliases defined with the alias command?", opts: ["unalias","alias","clear","exit"], ans: 0, pts: 10 },
+  { q: "Which of the following are types of shells?", opts: ["Bourne Shell","Z Shell","C Shell","All of the given options"], ans: 3, pts: 10 },
+  { q: "Which shortcut is commonly used to open a terminal in Linux?", opts: ["Ctrl + Shift + N","Ctrl + L","Ctrl + Alt + T","Alt + Tab"], ans: 2, pts: 10 },
+  { q: "Which software interprets and executes user commands in a CLI environment?", opts: ["Command","Shell","Alias","Terminal"], ans: 1, pts: 10 },
+  { q: "Which command prints the current working directory?", opts: ["pwd","dir","ls","cd"], ans: 0, pts: 10 },
+  { q: "Which command is used to change the current directory?", opts: ["mv","ls","cd","cp"], ans: 2, pts: 10 },
+  { q: "Which command creates a new directory in Linux?", opts: ["touch","mkdir","newdir","create"], ans: 1, pts: 10 },
+  { q: "Which command removes a file in Linux?", opts: ["del","remove","rm","erase"], ans: 2, pts: 10 },
+  { q: "What does 'pwd' stand for?", opts: ["Print Working Document","Path Working Directory","Print Working Directory","Present Working Drive"], ans: 2, pts: 10 },
+  { q: "Which command is used to display contents of a file in the terminal?", opts: ["show","read","cat","open"], ans: 2, pts: 10 }
+];
+
+let current = 0, score = 0, correct = 0, wrong = 0, streak = 0, bestStreak = 0;
+let answered = false, timerInterval = null, timeLeft = 20;
+let results = [];
+
+const KEYS = ['A','B','C','D'];
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  current = 0; score = 0; correct = 0; wrong = 0; streak = 0; results = [];
+  showScreen('quizScreen');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = QUESTIONS[current];
+  const num = String(current + 1).padStart(2,'0');
+
+  document.getElementById('qBox').setAttribute('data-num', num);
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qPoints').textContent = `+${q.pts} XP on correct answer`;
+  document.getElementById('progressLabel').textContent = `QUERY ${current+1} / ${QUESTIONS.length}`;
+  const pct = Math.round((current / QUESTIONS.length) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-key">${KEYS[i]}</span><span>${o}</span><span class="opt-indicator"></span>`;
+    btn.onclick = () => selectAnswer(i, btn);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').className = 'next-btn';
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 20;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerVal');
+  el.textContent = timeLeft;
+  el.className = 'timer-val';
+  if (timeLeft <= 5) el.classList.add('danger');
+  else if (timeLeft <= 10) el.classList.add('warn');
+}
+
+function timeUp() {
+  answered = true;
+  const q = QUESTIONS[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === q.ans) {
+      b.classList.add('correct');
+      b.querySelector('.opt-indicator').textContent = '✓';
+    }
+  });
+  wrong++;
+  streak = 0;
+  results.push({ q: q.q, correct: false, pts: 0, timeout: true });
+  showFeedback(false, true);
+  updateScoreBar();
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const q = QUESTIONS[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const timeBonus = Math.floor((timeLeft / 20) * 5);
+  const earnedPts = idx === q.ans ? q.pts + timeBonus : 0;
+
+  if (idx === q.ans) {
+    btn.classList.add('correct');
+    btn.querySelector('.opt-indicator').textContent = '✓';
+    score += earnedPts;
+    correct++;
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    results.push({ q: q.q, correct: true, pts: earnedPts, timeout: false });
+    showXP('+' + earnedPts);
+    showFeedback(true, false, earnedPts);
+  } else {
+    btn.classList.add('wrong');
+    btn.querySelector('.opt-indicator').textContent = '✗';
+    btns[q.ans].classList.add('correct');
+    btns[q.ans].querySelector('.opt-indicator').textContent = '✓';
+    wrong++;
+    streak = 0;
+    results.push({ q: q.q, correct: false, pts: 0, timeout: false });
+    showFeedback(false, false);
+  }
+
+  updateScoreBar();
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function showFeedback(isCorrect, isTimeout, pts) {
+  const el = document.getElementById('feedback');
+  if (isTimeout) {
+    el.className = 'feedback wrong-fb show';
+    el.textContent = '⏱ TIME OUT — No XP earned. The correct answer is highlighted.';
+  } else if (isCorrect) {
+    const bonus = pts - 10;
+    el.className = 'feedback correct-fb show';
+    el.textContent = `✓ CORRECT — +${pts} XP${bonus > 0 ? ` (includes +${bonus} speed bonus)` : ''}`;
+  } else {
+    el.className = 'feedback wrong-fb show';
+    el.textContent = '✗ INCORRECT — Correct answer highlighted. No XP earned.';
+  }
+}
+
+function showXP(text) {
+  const el = document.getElementById('xpFlash');
+  el.textContent = text;
+  el.style.color = text.startsWith('+') ? 'var(--green)' : 'var(--red)';
+  el.classList.remove('anim');
+  void el.offsetWidth;
+  el.classList.add('anim');
+}
+
+function updateScoreBar() {
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('correctVal').textContent = correct;
+  document.getElementById('wrongVal').textContent = wrong;
+  document.getElementById('streakVal').textContent = streak;
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= QUESTIONS.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  showScreen('resultScreen');
+  const maxScore = QUESTIONS.reduce((a,q) => a + q.pts + 5, 0);
+  const accuracy = Math.round((correct / QUESTIONS.length) * 100);
+
+  document.getElementById('finalScore').innerHTML = `${score} <span class="result-max">/ 150</span>`;
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-accuracy').textContent = accuracy + '%';
+
+  let grade = '';
+  if (accuracy >= 90) grade = '// RANK: KERNEL MASTER ★★★★★';
+  else if (accuracy >= 75) grade = '// RANK: SHELL EXPERT ★★★★';
+  else if (accuracy >= 60) grade = '// RANK: TERMINAL USER ★★★';
+  else if (accuracy >= 40) grade = '// RANK: BEGINNER ★★';
+  else grade = '// RANK: NEWBIE ★';
+  document.getElementById('finalGrade').textContent = grade;
+
+  const list = document.getElementById('reviewList');
+  list.innerHTML = results.map((r, i) => `
+    <div class="review-item">
+      <div class="review-dot ${r.correct ? 'c' : r.timeout ? 't' : 'w'}"></div>
+      <span class="review-q">Q${i+1}: ${r.q}</span>
+      <span class="review-pts">${r.pts > 0 ? '+'+r.pts : r.timeout ? 'T/O' : '0'} XP</span>
+    </div>
+  `).join('');
+}
+
+function restartQuiz() {
+  showScreen('startScreen');
+}
+</script>
+</body>
+</html>
